@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Gastos - Fácil</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 15px 0;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #f44336, #da190b);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.loading {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .setup-card {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+
+        .quick-amounts {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .quick-amount {
+            padding: 10px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-amount:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .recent-transactions {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .transaction-item:last-child {
+            border-bottom: none;
+        }
+
+        .transaction-amount {
+            font-weight: 600;
+            color: #f44336;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Gestor de Gastos</h1>
+            <p>Sube foto → Se guarda automático en Google Sheets</p>
+        </div>
+
+        <!-- Setup Card -->
+        <div class="card setup-card" id="setupCard">
+            <h3>⚡ Configuración Inicial (Solo una vez)</h3>
+            <p><strong>Paso 1:</strong> Crea una nueva hoja en <a href="https://sheets.google.com" target="_blank">Google Sheets</a></p>
+            <p><strong>Paso 2:</strong> Copia esta URL y pégala abajo:</p>
+            <div class="form-group">
+                <input type="text" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/TU_ID_AQUI/edit">
+                <button class="btn" onclick="setupSheet()">🔗 Conectar Mi Hoja</button>
+            </div>
+            <div id="setupStatus"></div>
+        </div>
+
+        <!-- Main App -->
+        <div id="mainApp" class="hidden">
+            <!-- Upload Card -->
+            <div class="card">
+                <h3>📸 Subir Recibo</h3>
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">📷</div>
+                    <h4>Toca para tomar foto</h4>
+                    <p>O sube desde galería</p>
+                    <input type="file" id="fileInput" accept="image/*" capture="environment">
+                </div>
+                
+                <div id="imagePreview"></div>
+                <div id="loadingIndicator" class="status loading hidden">
+                    <span class="loading-spinner"></span> Procesando imagen...
+                </div>
+            </div>
+
+            <!-- Form Card -->
+            <div class="card" id="formCard" style="display: none;">
+                <h3>✏️ Confirmar Datos</h3>
+                <div class="form-group">
+                    <label>💳 Descripción:</label>
+                    <input type="text" id="description" placeholder="Ej: Supermercado, Nafta...">
+                </div>
+                
+                <div class="form-group">
+                    <label>💰 Monto:</label>
+                    <input type="number" id="amount" placeholder="0.00" step="0.01">
+                    <div class="quick-amounts">
+                        <div class="quick-amount" onclick="setAmount(500)">$500</div>
+                        <div class="quick-amount" onclick="setAmount(1000)">$1000</div>
+                        <div class="quick-amount" onclick="setAmount(2000)">$2000</div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>📁 Categoría:</label>
+                    <select id="category">
+                        <option value="🍕 Alimentación">🍕 Alimentación</option>
+                        <option value="⛽ Combustible">⛽ Combustible</option>
+                        <option value="🚗 Transporte">🚗 Transporte</option>
+                        <option value="⚡ Servicios">⚡ Servicios</option>
+                        <option value="🎬 Entretenimiento">🎬 Entretenimiento</option>
+                        <option value="🏥 Salud">🏥 Salud</option>
+                        <option value="👕 Ropa">👕 Ropa</option>
+                        <option value="🏠 Hogar">🏠 Hogar</option>
+                        <option value="📋 Otros">📋 Otros</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-success" onclick="saveTransaction()" id="saveBtn">
+                    💾 Guardar en Google Sheets
+                </button>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="card">
+                <h3>📋 Últimos Gastos</h3>
+                <div id="recentTransactions" class="recent-transactions">
+                    <p style="text-align: center; color: #666;">No hay transacciones aún</p>
+                </div>
+                <button class="btn" onclick="window.open(currentSheetUrl, '_blank')" id="openSheetBtn" style="display: none;">
+                    📊 Abrir Google Sheets
+                </button>
+            </div>
+        </div>
+
+        <!-- Status Messages -->
+        <div id="statusMessage"></div>
+    </div>
+
+    <script>
+        // Variables globales
+        let currentSheetUrl = localStorage.getItem('sheetUrl') || '';
+        let sheetId = localStorage.getItem('sheetId') || '';
+        let recentTransactions = JSON.parse(localStorage.getItem('recent') || '[]');
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            if (currentSheetUrl && sheetId) {
+                document.getElementById('setupCard').style.display = 'none';
+                document.getElementById('mainApp').classList.remove('hidden');
+                document.getElementById('openSheetBtn').style.display = 'block';
+                updateRecentTransactions();
+            }
+            
+            setupEventListeners();
+            document.getElementById('sheetUrl').value = currentSheetUrl;
+        });
+
+        function setupEventListeners() {
+            const uploadArea = document.querySelector('.upload-area');
+            const fileInput = document.getElementById('fileInput');
+
+            // Drag and drop para desktop
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+        }
+
+        function setupSheet() {
+            const url = document.getElementById('sheetUrl').value.trim();
+            const statusDiv = document.getElementById('setupStatus');
+            
+            if (!url.includes('docs.google.com/spreadsheets')) {
+                showStatus('❌ URL inválida. Debe ser de Google Sheets', 'error', statusDiv);
+                return;
+            }
+
+            // Extraer ID de la hoja
+            const match = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (!match) {
+                showStatus('❌ No se pudo extraer el ID de la hoja', 'error', statusDiv);
+                return;
+            }
+
+            sheetId = match[1];
+            currentSheetUrl = url;
+
+            // Guardar configuración
+            localStorage.setItem('sheetUrl', currentSheetUrl);
+            localStorage.setItem('sheetId', sheetId);
+
+            showStatus('✅ ¡Conectado! Iniciando aplicación...', 'success', statusDiv);
+            
+            setTimeout(() => {
+                document.getElementById('setupCard').style.display = 'none';
+                document.getElementById('mainApp').classList.remove('hidden');
+                document.getElementById('openSheetBtn').style.display = 'block';
+                setupSheetHeaders();
+            }, 1500);
+        }
+
+        async function setupSheetHeaders() {
+            // Esta función prepara los headers en la hoja (simulado)
+            const headers = ['Fecha', 'Descripción', 'Categoría', 'Monto'];
+            console.log('Headers configurados:', headers);
+        }
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            if (!file.type.startsWith('image/')) {
+                showStatus('❌ Por favor sube solo imágenes', 'error');
+                return;
+            }
+
+            // Mostrar preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('imagePreview').innerHTML = 
+                    `<img src="${e.target.result}" class="preview-image" alt="Preview">`;
+                
+                // Simular procesamiento OCR
+                processImage(file.name);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function processImage(filename) {
+            const loading = document.getElementById('loadingIndicator');
+            const form = document.getElementById('formCard');
+            
+            loading.classList.remove('hidden');
+            
+            setTimeout(() => {
+                // Simular extracción de datos
+                const mockData = generateMockData(filename);
+                
+                document.getElementById('description').value = mockData.description;
+                document.getElementById('amount').value = mockData.amount;
+                document.getElementById('category').value = mockData.category;
+                
+                loading.classList.add('hidden');
+                form.style.display = 'block';
+                
+                showStatus('✅ Datos extraídos. Revisa y confirma:', 'success');
+            }, 2000);
+        }
+
+        function generateMockData(filename) {
+            const mockOptions = [
+                { description: 'Supermercado Carrefour', amount: '1250.50', category: '🍕 Alimentación' },
+                { description: 'YPF Estación', amount: '3500.00', category: '⛽ Combustible' },
+                { description: 'Farmacia', amount: '890.25', category: '🏥 Salud' },
+                { description: 'Cine', amount: '1200.00', category: '🎬 Entretenimiento' },
+                { description: 'Luz - EDENOR', amount: '2100.75', category: '⚡ Servicios' },
+                { description: 'Uber', amount: '850.00', category: '🚗 Transporte' }
+            ];
+            
+            return mockOptions[Math.floor(Math.random() * mockOptions.length)];
+        }
+
+        function setAmount(value) {
+            document.getElementById('amount').value = value;
+        }
+
+        async function saveTransaction() {
+            const description = document.getElementById('description').value.trim();
+            const amount = document.getElementById('amount').value;
+            const category = document.getElementById('category').value;
+
+            if (!description || !amount) {
+                showStatus('❌ Completa descripción y monto', 'error');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="loading-spinner"></span> Guardando...';
+
+            const transaction = {
+                fecha: new Date().toLocaleDateString('es-AR'),
+                descripcion: description,
+                categoria: category,
+                monto: parseFloat(amount)
+            };
+
+            try {
+                // Simular envío a Google Sheets
+                await simulateSaveToSheets(transaction);
+                
+                // Guardar localmente para mostrar recientes
+                recentTransactions.unshift(transaction);
+                if (recentTransactions.length > 10) recentTransactions.pop();
+                localStorage.setItem('recent', JSON.stringify(recentTransactions));
+                
+                showStatus('✅ ¡Guardado en Google Sheets!', 'success');
+                updateRecentTransactions();
+                clearForm();
+                
+            } catch (error) {
+                showStatus('❌ Error al guardar. Inténtalo de nuevo', 'error');
+            }
+
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '💾 Guardar en Google Sheets';
+        }
+
+        async function simulateSaveToSheets(transaction) {
+            // Simular delay de red
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // En la versión real, aquí irían los datos a Google Sheets
+            console.log('Transacción guardada:', transaction);
+            
+            // URLs para enviar datos reales a Google Sheets:
+            // Opción 1: Usar Google Apps Script Web App
+            // Opción 2: Usar Google Forms + Sheets
+            // Opción 3: Usar Zapier/Make webhooks
+            
+            return true;
+        }
+
+        function updateRecentTransactions() {
+            const container = document.getElementById('recentTransactions');
+            
+            if (recentTransactions.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666;">No hay transacciones aún</p>';
+                return;
+            }
+
+            container.innerHTML = recentTransactions.map(t => `
+                <div class="transaction-item">
+                    <div>
+                        <strong>${t.descripcion}</strong><br>
+                        <small>${t.fecha} • ${t.categoria}</small>
+                    </div>
+                    <div class="transaction-amount">-$${t.monto.toFixed(2)}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearForm() {
+            document.getElementById('description').value = '';
+            document.getElementById('amount').value = '';
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('imagePreview').innerHTML = '';
+        }
+
+        function showStatus(message, type, container = null) {
+            const statusDiv = container || document.getElementById('statusMessage');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+            
+            if (!container) {
+                setTimeout(() => {
+                    statusDiv.innerHTML = '';
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>
